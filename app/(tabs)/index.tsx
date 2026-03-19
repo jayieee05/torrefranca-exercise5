@@ -4,7 +4,9 @@ import { useWindowDimensions } from 'react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/auth-context';
+import { useTheme } from '@/contexts/theme-context';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 const BREAKPOINT = 380;
@@ -14,17 +16,26 @@ function getInitial(name: string | undefined): string {
   return name.trim().charAt(0).toUpperCase();
 }
 
+type ThemeOption = 'light' | 'dark';
+
+const THEME_OPTIONS: { value: ThemeOption; label: string; icon: 'sun.max.fill' | 'moon.fill' }[] = [
+  { value: 'light', label: 'Light', icon: 'sun.max.fill' },
+  { value: 'dark', label: 'Dark', icon: 'moon.fill' },
+];
+
 export default function HomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
+  const { theme, setTheme, colorScheme } = useTheme();
   const isNarrow = width < BREAKPOINT;
   const backgroundColor = useThemeColor({}, 'background');
   const surfaceColor = useThemeColor({}, 'surface');
   const textColor = useThemeColor({}, 'text');
   const textMuted = useThemeColor({}, 'textMuted');
   const tintColor = useThemeColor({}, 'tint');
+  const resolvedTheme: ThemeOption = theme === 'system' ? colorScheme : theme;
 
   const handleLogout = () => {
     logout();
@@ -52,6 +63,38 @@ export default function HomeScreen() {
       ]}>
       <View style={[styles.wrapper, { paddingHorizontal: 0 }]}>
         <Text style={[styles.title, { color: textColor }]}>Home</Text>
+
+        <View style={[styles.themeSection, { marginBottom: 20 }]}>
+          <Text style={[styles.themeSectionLabel, { color: textMuted }]}>Appearance</Text>
+          <View style={[styles.themeToggleTrack, { backgroundColor: surfaceColor }]}>
+            {THEME_OPTIONS.map((opt) => {
+              const isSelected = resolvedTheme === opt.value;
+              return (
+                <Pressable
+                  key={opt.value}
+                  onPress={() => setTheme(opt.value)}
+                  style={({ pressed }) => [
+                    styles.themeToggleSegment,
+                    isSelected && { backgroundColor: tintColor },
+                    pressed && styles.themeToggleSegmentPressed,
+                  ]}>
+                  <IconSymbol
+                    name={opt.icon}
+                    size={20}
+                    color={isSelected ? '#FFFFFF' : textMuted}
+                  />
+                  <Text
+                    style={[
+                      styles.themeToggleLabel,
+                      { color: isSelected ? '#FFFFFF' : textColor },
+                    ]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
 
         <View
           style={[
@@ -92,6 +135,39 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  themeSection: {
+    width: '100%',
+  },
+  themeSectionLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: 10,
+  },
+  themeToggleTrack: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    padding: 4,
+    gap: 0,
+  },
+  themeToggleSegment: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+  themeToggleSegmentPressed: {
+    opacity: 0.9,
+  },
+  themeToggleLabel: {
+    fontSize: 15,
+    fontWeight: '600',
   },
   wrapper: {
     flex: 1,
