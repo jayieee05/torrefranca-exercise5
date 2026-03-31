@@ -3,6 +3,7 @@ import { Link, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -38,7 +39,7 @@ export default function RegisterScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { register: doRegister } = useAuth();
+  const { register: doRegister, signInWithGoogle } = useAuth();
   const isNarrow = width < BREAKPOINT;
   const backgroundColor = useThemeColor({}, 'background');
   const surfaceColor = useThemeColor({}, 'surface');
@@ -55,10 +56,25 @@ export default function RegisterScreen() {
     defaultValues: { email: '', password: '', confirmPassword: '' },
   });
 
-  const onSubmit = handleSubmit((data) => {
-    doRegister(data.email, data.password);
-    router.replace('/account-setup');
+  const onSubmit = handleSubmit(async (data) => {
+    try {
+      await doRegister(data.email, data.password);
+      router.replace('/account-setup');
+    } catch (error: any) {
+      const message = error?.message ?? 'Unable to create account. Please try again.';
+      Alert.alert('Sign up failed', message);
+    }
   });
+
+  const onGoogleRegister = async () => {
+    try {
+      await signInWithGoogle();
+      router.replace('/account-setup');
+    } catch (error: any) {
+      const message = error?.message ?? 'Unable to sign up with Google. Please try again.';
+      Alert.alert('Google sign-up failed', message);
+    }
+  };
 
   const horizontalMargin = isNarrow ? 12 : 20;
   const contentPadding = isNarrow ? 20 : 28;
@@ -117,6 +133,22 @@ export default function RegisterScreen() {
               <Text style={styles.buttonText}>Sign up</Text>
             )}
           </Pressable>
+          <View style={styles.dividerContainer}>
+            <View style={[styles.dividerLine, { backgroundColor: textMuted }]} />
+            <Text style={[styles.dividerText, { color: textMuted }]}>or</Text>
+            <View style={[styles.dividerLine, { backgroundColor: textMuted }]} />
+          </View>
+          <Pressable
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              { borderColor: tintColor, opacity: pressed ? 0.85 : 1 },
+            ]}
+            onPress={onGoogleRegister}
+            disabled={isSubmitting}>
+            <Text style={[styles.secondaryButtonText, { color: tintColor }]}>
+              Continue with Google
+            </Text>
+          </Pressable>
         </View>
 
         <View style={styles.footer}>
@@ -173,6 +205,35 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  secondaryButton: {
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderWidth: 1,
+    marginTop: 12,
+  },
+  secondaryButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 16,
+    marginBottom: 4,
+    gap: 8,
+  },
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    opacity: 0.5,
+  },
+  dividerText: {
+    fontSize: 13,
   },
   footer: {
     flexDirection: 'row',

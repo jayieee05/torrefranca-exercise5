@@ -3,6 +3,7 @@ import { Link, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -32,7 +33,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { login } = useAuth();
+  const { login, signInWithGoogle } = useAuth();
   const isNarrow = width < BREAKPOINT;
   const backgroundColor = useThemeColor({}, 'background');
   const surfaceColor = useThemeColor({}, 'surface');
@@ -49,10 +50,25 @@ export default function LoginScreen() {
     defaultValues: { email: '', password: '' },
   });
 
-  const onSubmit = handleSubmit((data) => {
-    login(data.email, data.password);
-    router.replace('/(tabs)');
+  const onSubmit = handleSubmit(async (data) => {
+    try {
+      await login(data.email, data.password);
+      router.replace('/(tabs)');
+    } catch (error: any) {
+      const message = error?.message ?? 'Unable to sign in. Please try again.';
+      Alert.alert('Sign in failed', message);
+    }
   });
+
+  const onGoogleSignIn = async () => {
+    try {
+      await signInWithGoogle();
+      router.replace('/(tabs)');
+    } catch (error: any) {
+      const message = error?.message ?? 'Unable to sign in with Google. Please try again.';
+      Alert.alert('Google sign-in failed', message);
+    }
+  };
 
   const horizontalMargin = isNarrow ? 12 : 20;
   const contentPadding = isNarrow ? 20 : 28;
@@ -104,6 +120,22 @@ export default function LoginScreen() {
             ) : (
               <Text style={styles.buttonText}>Sign in</Text>
             )}
+          </Pressable>
+          <View style={styles.dividerContainer}>
+            <View style={[styles.dividerLine, { backgroundColor: textMuted }]} />
+            <Text style={[styles.dividerText, { color: textMuted }]}>or</Text>
+            <View style={[styles.dividerLine, { backgroundColor: textMuted }]} />
+          </View>
+          <Pressable
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              { borderColor: tintColor, opacity: pressed ? 0.85 : 1 },
+            ]}
+            onPress={onGoogleSignIn}
+            disabled={isSubmitting}>
+            <Text style={[styles.secondaryButtonText, { color: tintColor }]}>
+              Continue with Google
+            </Text>
           </Pressable>
         </View>
 
@@ -161,6 +193,35 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  secondaryButton: {
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderWidth: 1,
+    marginTop: 12,
+  },
+  secondaryButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 16,
+    marginBottom: 4,
+    gap: 8,
+  },
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    opacity: 0.5,
+  },
+  dividerText: {
+    fontSize: 13,
   },
   footer: {
     flexDirection: 'row',
